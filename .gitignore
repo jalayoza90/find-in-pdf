@@ -4,6 +4,6 @@ coverage/
 .env
 .env.*
 !.env.example
-backend/uploads/
+backend/private-storage/
 *.log
 .DS_Store

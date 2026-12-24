@@ -22,8 +22,8 @@ backend/src/
 
 ## Implementation plan
 
-1. **Foundation (current phase):** establish frontend/backend projects, MongoDB configuration, Angular Material, environment examples, and a health endpoint.
-2. **PDF upload:** multi-file UI, validation, private local storage abstraction, and statement records.
+1. **Foundation:** establish frontend/backend projects, MongoDB configuration, Angular Material, environment examples, and a health endpoint.
+2. **PDF upload (current phase):** multi-file UI, validation, private local storage abstraction, and statement records.
 3. **Extraction:** text extraction, OCR fallback, parser interface and generic/bank parsers, normalization and confidence.
 4. **Persistence:** transaction schema, indexes, safe idempotency and duplicate handling.
 5. **Search:** validated server-side query/filter/pagination, classification, and search UI.
@@ -46,6 +46,14 @@ npm run dev
 ```
 
 The API health check is `GET http://localhost:3000/api/health`. The frontend development server uses `http://localhost:4200` and proxies `/api` to the backend. MongoDB is configured through `MONGODB_URI`; the health endpoint reports whether the database connection is ready.
+
+## Upload API
+
+- `GET /api/config` returns the configured per-file size and batch-count limits.
+- `POST /api/statements/upload` accepts multipart `files` fields. It validates file extension, MIME type, PDF signature, and size; stores accepted files under the private `STORAGE_DIRECTORY`; and returns per-file `UPLOADED`, `DUPLICATE`, or `FAILED` results.
+- `GET /api/statements` lists the latest 200 statement records without exposing storage paths or content hashes.
+
+The UI sends files individually so one failed upload does not prevent other selected files from saving. Exact PDF content is deduplicated using SHA-256; this does not compare transaction values. New records remain `UPLOADED` until the extraction phase is implemented.
 
 ## API
 
