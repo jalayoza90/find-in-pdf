@@ -4,7 +4,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { UploadConfig, UploadResult, UploadedStatement, UploadService } from './upload.service';
+import { ExtractionResponse, UploadConfig, UploadResult, UploadedStatement, UploadService } from './upload.service';
 
 type UploadStatus = 'Ready' | 'Uploading' | 'Uploaded' | 'Duplicate' | 'Failed';
 interface UploadItem {
@@ -67,8 +67,31 @@ interface UploadItem {
       @if (!loadingStatements && !statementError && !statements.length) { <p class="empty">No statements uploaded yet.</p> }
       @for (statement of statements; track statement.id) {
         <div class="statement-row"><div><strong>{{ statement.originalFileName }}</strong>
-          <span>{{ statement.fileSize | number }} bytes · {{ statement.uploadedAt | date:'medium' }}</span></div>
-          <span class="status">{{ statement.processingStatus }}</span></div>
+          <span>{{ statement.fileSize | number }} bytes · {{ statement.uploadedAt | date:'medium' }} · {{ statement.totalTransactions ?? 0 }} extracted</span>
+          @if (statement.errorMessage) { <span class="error-text">{{ statement.errorMessage }}</span> }
+        </div>
+          <span class="status">{{ statement.processingStatus }}</span>
+          <button mat-button type="button" [disabled]="extractingId === statement.id" (click)="extract(statement)">{{ extractingId === statement.id ? 'Extracting…' : 'Extract / retry' }}</button>
+        </div>
+      }
+      @if (extractionError) { <p class="error-text">{{ extractionError }}</p> }
+      @if (preview; as result) {
+        <section class="preview">
+          <div class="section-title"><div><p class="eyebrow">EXTRACTION PREVIEW</p><h2>{{ result.extraction.bankName ?? 'Unknown bank' }} · {{ result.extraction.extractionMethod }}</h2></div>
+            <span>{{ result.extraction.transactions.length }} candidate(s)</span></div>
+          @if (result.extraction.warnings.length) {
+            <ul class="warnings">@for (warning of result.extraction.warnings; track warning) { <li>{{ warning }}</li> }</ul>
+          }
+          <div class="preview-list">
+            @for (transaction of result.extraction.transactions.slice(0, 20); track $index) {
+              <div class="preview-row"><span>{{ transaction.transactionDate }}</span><strong>{{ transaction.description }}</strong>
+                <span>{{ transaction.transactionType }} · {{ transaction.amount | number:'1.2-2' }} INR</span>
+                <span [class.error-text]="transaction.needsReview">{{ transaction.needsReview ? 'Review' : 'High confidence' }} · {{ transaction.extractionConfidence | number:'1.0-2' }}</span>
+              </div>
+            }
+          </div>
+          @if (result.extraction.transactions.length > 20) { <p class="empty">Showing first 20 of {{ result.extraction.transactions.length }} extracted records.</p> }
+        </section>
       }
     </mat-card>
   `
@@ -82,6 +105,9 @@ export class UploadPageComponent {
   uploading = false;
   loadingStatements = false;
   statementError = '';
+  extractionError = '';
+  extractingId: string | null = null;
+  preview: ExtractionResponse | null = null;
 
   constructor() {
     this.service.getConfig().subscribe({ next: (config) => this.config = config });
@@ -181,6 +207,17 @@ export class UploadPageComponent {
     this.service.getStatements().subscribe({
       next: (response) => { this.statements = response.statements; this.loadingStatements = false; },
       error: () => { this.statementError = 'Could not load uploaded statements.'; this.loadingStatements = false; }
+    });
+  }
+
+  extract(statement: UploadedStatement): void {
+    this.extractingId = statement.id;
+    this.extractionError = '';
+    this.preview = null;
+    this.service.extractStatement(statement.id).subscribe({
+      next: (result) => { this.preview = result; this.refreshStatements(); },
+      error: (error) => { this.extractionError = error.error?.error?.message ?? 'Statement extraction failed.'; this.extractingId = null; this.refreshStatements(); },
+      complete: () => { this.extractingId = null; }
     });
   }
 }

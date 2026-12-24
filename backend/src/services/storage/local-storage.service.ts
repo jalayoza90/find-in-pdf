@@ -1,4 +1,4 @@
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { env } from '../../config/env';
@@ -20,6 +20,14 @@ export class LocalStorageService implements StorageService {
     const fileName = `${randomUUID()}.pdf`;
     await rename(stagedPath, path.join(stored, fileName));
     return { fileName, filePath: path.posix.join('statements', fileName) };
+  }
+
+  async read(filePath: string): Promise<Buffer> {
+    const normalized = path.posix.normalize(filePath);
+    if (!/^statements\/[0-9a-f-]{36}\.pdf$/i.test(normalized)) {
+      throw new Error('Invalid private statement storage key');
+    }
+    return readFile(path.join(root, normalized));
   }
 
   async remove(filePath: string): Promise<void> {

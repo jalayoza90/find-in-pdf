@@ -24,7 +24,7 @@ backend/src/
 
 1. **Foundation:** establish frontend/backend projects, MongoDB configuration, Angular Material, environment examples, and a health endpoint.
 2. **PDF upload (current phase):** multi-file UI, validation, private local storage abstraction, and statement records.
-3. **Extraction:** text extraction, OCR fallback, parser interface and generic/bank parsers, normalization and confidence.
+3. **Extraction (current phase):** text extraction, OCR fallback, parser interface and generic/bank parsers, normalization and confidence.
 4. **Persistence:** transaction schema, indexes, safe idempotency and duplicate handling.
 5. **Search:** validated server-side query/filter/pagination, classification, and search UI.
 6. **Excel export:** selected/filtered server-side exports with transaction and summary worksheets.
@@ -40,12 +40,11 @@ Requirements: Node.js 20.19+ (or a compatible current Node 22 LTS), npm 10+, and
 
 ```sh
 cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
 npm install
 npm run dev
 ```
 
-The API health check is `GET http://localhost:3000/api/health`. The frontend development server uses `http://localhost:4200` and proxies `/api` to the backend. MongoDB is configured through `MONGODB_URI`; the health endpoint reports whether the database connection is ready.
+The frontend runs at `http://localhost:4200` and calls the backend directly at `http://localhost:3000/api`. The browser origin is allowed by backend CORS using `FRONTEND_ORIGIN`. The API health check is `GET http://localhost:3000/api/health`. MongoDB is configured through `MONGODB_URI`; the health endpoint reports whether the database connection is ready. Change `frontend/src/environments/environment.ts` when the API has a different address.
 
 ## Upload API
 
@@ -53,7 +52,15 @@ The API health check is `GET http://localhost:3000/api/health`. The frontend dev
 - `POST /api/statements/upload` accepts multipart `files` fields. It validates file extension, MIME type, PDF signature, and size; stores accepted files under the private `STORAGE_DIRECTORY`; and returns per-file `UPLOADED`, `DUPLICATE`, or `FAILED` results.
 - `GET /api/statements` lists the latest 200 statement records without exposing storage paths or content hashes.
 
-The UI sends files individually so one failed upload does not prevent other selected files from saving. Exact PDF content is deduplicated using SHA-256; this does not compare transaction values. New records remain `UPLOADED` until the extraction phase is implemented.
+The UI sends files individually so one failed upload does not prevent other selected files from saving. Exact PDF content is deduplicated using SHA-256; this does not compare transaction values. New records remain `UPLOADED` until extraction is requested.
+
+## PDF extraction
+
+`POST /api/statements/:id/extract` extracts selectable text with `pdf-parse`, and uses Tesseract.js OCR for scanned or text-poor pages. It detects HDFC, ICICI, SBI, Axis, and Kotak format headers, otherwise selects the generic parser. The response contains statement metadata, normalized transaction candidates, extraction confidence, source page, parser/method, and review warnings. Statement status and detected metadata are updated; transaction records are not saved until Phase 4.
+
+OCR defaults to English (`OCR_LANGUAGE=eng`) and is limited to 40 pages per request (`MAX_OCR_PAGES`). Tesseract may need to fetch its English language data when it runs for the first time. The upload UI has an **Extract / retry** action and shows up to 20 preview rows.
+
+Run parser tests with `npm run test -w backend` after installing dependencies under Node 20.19+.
 
 ## API
 

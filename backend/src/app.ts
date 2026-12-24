@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 import { databaseReady } from './config/database';
 import { env } from './config/env';
 import { statementsRouter } from './routes/statements.routes';
@@ -7,6 +8,7 @@ import { PdfUploadValidationError } from './middleware/pdf-upload.middleware';
 
 export const app = express();
 app.disable('x-powered-by');
+app.use(cors({ origin: env.frontendOrigin }));
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/config', (_request, response) => {
