@@ -11,5 +11,32 @@ $theme: mat.define-theme((
 html { @include mat.all-component-themes($theme); }
 html, body { min-height: 100%; }
 body { margin: 0; background: #f5f7fa; color: #182230; font-family: Inter, Arial, sans-serif; }
-main { max-width: 960px; margin: 48px auto; padding: 0 24px; }
-mat-card { padding: 20px; }
+main { max-width: 1080px; margin: 40px auto; padding: 0 24px; }
+mat-card { padding: 22px; }
+.page-heading { margin: 0 0 22px; }
+.page-heading h1 { margin: 3px 0 7px; font-size: 30px; letter-spacing: -0.6px; }
+.eyebrow { margin: 0; color: #58708b; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+.subheading { margin: 0; color: #607080; }
+.upload-card, .statement-card { margin-bottom: 22px; }
+.drop-zone { display: flex; min-height: 230px; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed #99aabe; border-radius: 10px; background: #f9fbfd; text-align: center; transition: background .15s, border-color .15s; }
+.drop-zone.dragging { border-color: #2856a6; background: #eef4ff; }
+.drop-zone h2 { margin: 12px 0 4px; font-size: 18px; }
+.drop-zone p { margin: 0 0 16px; color: #667789; }
+.drop-zone small { margin-top: 12px; color: #667789; }
+.drop-mark, .file-badge { display: grid; place-items: center; color: #9b2d2d; background: #fff0ef; font-size: 11px; font-weight: 700; }
+.drop-mark { width: 42px; height: 42px; border-radius: 12px; }
+.section-title { display: flex; align-items: center; justify-content: space-between; margin: 24px 0 10px; }
+.section-title h2 { margin: 0; font-size: 18px; }
+.section-title > span { color: #637487; font-size: 13px; }
+.file-row, .statement-row { display: flex; align-items: center; gap: 14px; padding: 13px 4px; border-bottom: 1px solid #e7ecf1; }
+.file-badge { width: 38px; height: 42px; border-radius: 6px; flex: 0 0 auto; }
+.file-details, .statement-row > div { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 5px; }
+.file-details strong, .statement-row strong { overflow-wrap: anywhere; }
+.file-details > span, .statement-row > div > span { color: #637487; font-size: 12px; }
+.status { flex: 0 0 auto; color: #536273; font-size: 12px; }
+.status.done { color: #137547; }
+.status.failed, .error-text, .message.error { color: #b42318; }
+.message { display: block; }
+.actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; }
+.empty { padding: 18px 0; color: #637487; }
+@media (max-width: 620px) { main { margin: 24px auto; padding: 0 14px; } mat-card { padding: 15px; } .file-row { flex-wrap: wrap; } .status { margin-left: auto; } .actions { flex-wrap: wrap; } }
