@@ -1,0 +1,15 @@
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+$theme: mat.define-theme((
+  color: (theme-type: light, primary: mat.$azure-palette, tertiary: mat.$blue-palette),
+  typography: (plain-family: Inter, brand-family: Inter),
+  density: (scale: 0)
+));
+
+html { @include mat.all-component-themes($theme); }
+html, body { min-height: 100%; }
+body { margin: 0; background: #f5f7fa; color: #182230; font-family: Inter, Arial, sans-serif; }
+main { max-width: 960px; margin: 48px auto; padding: 0 24px; }
+mat-card { padding: 20px; }
