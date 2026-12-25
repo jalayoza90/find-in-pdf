@@ -26,7 +26,7 @@ backend/src/
 2. **PDF upload (current phase):** multi-file UI, validation, private local storage abstraction, and statement records.
 3. **Extraction:** text extraction, OCR fallback, parser interface and generic/bank parsers, normalization and confidence.
 4. **Persistence (current phase):** transaction schema, indexes, safe idempotency and duplicate handling.
-5. **Search:** validated server-side query/filter/pagination, classification, and search UI.
+5. **Search (current phase):** validated server-side query/filter/pagination, classification, and search UI.
 6. **Excel export:** selected/filtered server-side exports with transaction and summary worksheets.
 7. **Dashboard/reports:** date/bank scoped summaries and charts.
 8. **Review/security:** correction and verification workflow, hardening, and automated tests.
@@ -65,6 +65,13 @@ Run parser tests with `npm run test -w backend` after installing dependencies un
 ## Transaction persistence
 
 The `Transaction` collection stores numeric INR amounts, debit/credit values, extraction confidence, and verification state. It has single-field search/filter indexes plus statement/date, bank/account/date, category/date, and text-search indexes. Reprocessing fingerprints normalized transaction content within each statement and numbers identical occurrences separately. This makes reruns idempotent while preserving two identical-looking transactions in one statement and repeated transactions across statements. Empty extraction results do not erase previously saved transactions; stale unverified records are reconciled after a non-empty successful extraction.
+
+## Transaction search
+
+- `GET /api/transactions/search` and `GET /api/transactions` accept `q`, `startDate`, `endDate`, `bankName`, `accountLastFour`, `category`, `transactionType`, `minAmount`, `maxAmount`, `page`, `pageSize`, `sortBy`, and `sortOrder`.
+- `GET /api/transactions/filters` returns available banks/accounts and supported categories.
+- Search and all filters run in MongoDB with validated, allowlisted query values. Search terms expand known aliases, so `petroleum` includes PETROL, HPCL, IOCL, BPCL, Bharat Petroleum, Shell, Nayara, and related fuel descriptions.
+- Responses include server-paginated rows, matching count, debit/credit/expenditure totals, and the active query summary.
 
 ## API
 

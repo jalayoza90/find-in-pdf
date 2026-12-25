@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Types } from 'mongoose';
 import { NormalizedTransaction, StatementMetadata } from '../../parsers/statement-parser.interface';
 import { Transaction } from '../../models/transaction.model';
+import { classifyMerchant } from '../classification/merchant-classification.service';
 
 interface FingerprintedTransaction {
   transaction: NormalizedTransaction;
@@ -75,7 +76,9 @@ export async function persistExtractedTransactions(
 
   // An empty extraction can be a parser/OCR failure. Keep previously persisted rows intact for review.
   if (fingerprinted.length) {
-    const operations = fingerprinted.map(({ transaction, fingerprint, occurrence }) => ({
+    const operations = fingerprinted.map(({ transaction, fingerprint, occurrence }) => {
+      const classification = classifyMerchant(transaction.description, transaction.merchantName);
+      return {
       updateOne: {
         filter: { statementId, transactionFingerprint: fingerprint },
         update: { $setOnInsert: {
@@ -83,8 +86,8 @@ export async function persistExtractedTransactions(
           transactionDate: new Date(`${transaction.transactionDate}T00:00:00.000Z`),
           postingDate: transaction.postingDate ? new Date(`${transaction.postingDate}T00:00:00.000Z`) : null,
           description: transaction.description,
-          merchantName: transaction.merchantName,
-          category: 'OTHER',
+          merchantName: classification.merchantName,
+          category: classification.category,
           amount: transaction.amount,
           debitAmount: transaction.debitAmount,
           creditAmount: transaction.creditAmount,
@@ -94,7 +97,7 @@ export async function persistExtractedTransactions(
           accountType: metadata.accountType,
           accountLastFour: metadata.accountLastFour,
           referenceNumber: transaction.referenceNumber,
-          searchText: [transaction.description, transaction.merchantName, 'OTHER', metadata.bankName, metadata.accountLastFour]
+          searchText: [transaction.description, classification.merchantName, classification.category, metadata.bankName, metadata.accountLastFour]
             .filter(Boolean).join(' ').toLowerCase(),
           extractionConfidence: transaction.extractionConfidence,
           isVerified: false,
@@ -104,7 +107,8 @@ export async function persistExtractedTransactions(
         } },
         upsert: true
       }
-    }));
+      };
+    });
 
     const result = await Transaction.bulkWrite(operations, { ordered: false });
     insertedCount = result.upsertedCount;

@@ -5,6 +5,7 @@ import { env } from './config/env';
 import { statementsRouter } from './routes/statements.routes';
 import multer from 'multer';
 import { PdfUploadValidationError } from './middleware/pdf-upload.middleware';
+import { transactionsRouter } from './routes/transactions.routes';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -15,6 +16,7 @@ app.get('/api/config', (_request, response) => {
   response.json({ maxPdfSizeBytes: env.maxPdfSizeBytes, maxPdfSizeMb: env.maxPdfSizeMb, maxFilesPerUpload: env.maxFilesPerUpload });
 });
 app.use('/api/statements', statementsRouter);
+app.use('/api/transactions', transactionsRouter);
 
 app.get('/api/health', (_request, response) => {
   const ready = databaseReady();
