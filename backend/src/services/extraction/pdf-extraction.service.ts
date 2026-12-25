@@ -84,13 +84,14 @@ export async function extractStatementPdf(
       }
       const screenshotResult = await parser.getScreenshot({
         partial: ocrPages,
-        scale: 1.5,
+        scale: 3.5,
         imageDataUrl: false,
         imageBuffer: true
       });
       const images = screenshotResult.pages
         .map((page) => page.data)
-        .filter((data): data is Buffer => Buffer.isBuffer(data));
+        .filter((data): data is Uint8Array => data instanceof Uint8Array)
+        .map((data) => Buffer.from(data));
       if (images.length !== ocrPages.length) throw new Error('Unable to render all pages selected for OCR.');
       const recognized = await dependencies.ocr.recognizePages(images);
       for (let index = 0; index < ocrPages.length; index += 1) {
@@ -130,8 +131,7 @@ export async function extractStatementPdf(
       rejectedCount: validation.rejectedCount + schemaRejected.length
     };
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith('OCR page limit exceeded')) throw error;
-    if (error instanceof Error && error.message.includes('password')) throw error;
+    if (error instanceof Error && (error.message.startsWith('OCR page limit exceeded') || error.message.toLowerCase().includes('password'))) throw error;
     throw new Error(errorMessage(error));
   } finally {
     await parser.destroy();

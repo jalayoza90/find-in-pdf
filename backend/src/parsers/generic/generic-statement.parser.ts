@@ -8,7 +8,7 @@ const DATE_AT_START = /^\s*(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[
 const MONEY = /(?:₹|\bINR\s*)\s*\(?-?[\d,]+(?:\.\d{1,2})?\)?\s*(?:DR|CR)?|\(?-?[\d,]+\.\d{1,2}\)?\s*(?:DR|CR)?|\b[\d,]+\s*(?:DR|CR)\b/gi;
 const HEADER = /\b(transaction\s+date|txn\s+date|value\s+date|particulars|description|withdrawal|deposit|debit|credit|balance)\b/i;
 const SKIP_ROW = /^(?:opening|closing|available|ledger|minimum|total|subtotal|statement\s+period|page\s+\d|reward\s+points|payment\s+summary|interest\s+summary|debit\s+total|credit\s+total)\b/i;
-const CREDIT_HINT = /\b(?:REFUND|REVERSAL|CASHBACK|INTEREST\s+CREDIT|CREDIT\s+ADJUSTMENT)\b/i;
+const CREDIT_HINT = /\b(?:REFUND|REVERSAL|CASHBACK|PAYMENT\s+RECEIVED|INTEREST\s+CREDIT|CREDIT\s+ADJUSTMENT)\b/i;
 const REFERENCE = /\b(?:UTR|RRN|REF(?:ERENCE)?|AUTH(?:ORIZATION)?)\s*[:#-]?\s*([A-Z0-9-]{6,})\b/i;
 
 interface MoneyValue { amount: number; direction: TransactionType | null; }

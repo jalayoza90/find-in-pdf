@@ -28,5 +28,6 @@ export const env = {
   maxFilesPerUpload,
   maxOcrPages,
   ocrLanguage: process.env.OCR_LANGUAGE ?? 'eng',
+  ocrDataPath: process.env.OCR_DATA_PATH,
   storageDirectory: process.env.STORAGE_DIRECTORY ?? './private-storage'
 };

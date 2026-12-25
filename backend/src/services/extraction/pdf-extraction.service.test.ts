@@ -13,9 +13,9 @@ class FakePdfReader implements PdfDocumentReader {
     return { total: 1, pages: [{ num: 1, text: this.pageText }] };
   }
 
-  async getScreenshot(options?: { partial?: number[] }): Promise<{ pages: Array<{ data: Buffer }> }> {
+  async getScreenshot(options?: { partial?: number[] }): Promise<{ pages: Array<{ data: Uint8Array }> }> {
     this.screenshotCalls.push(options?.partial ?? []);
-    return { pages: [{ data: Buffer.from('synthetic image bytes') }] };
+    return { pages: [{ data: new Uint8Array(Buffer.from('synthetic image bytes')) }] };
   }
 
   async destroy(): Promise<void> {}

@@ -6,5 +6,6 @@ coverage/
 .env.*
 !.env.example
 backend/private-storage/
+backend/*.traineddata
 *.log
 .DS_Store
