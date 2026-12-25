@@ -3,6 +3,7 @@ import { Statement } from '../models/statement.model';
 import { saveUploadedStatement, StagedUpload } from '../services/statements/statement-upload.service';
 import { storageService } from '../services/storage/local-storage.service';
 import { extractStatementPdf } from '../services/extraction/pdf-extraction.service';
+import { persistExtractedTransactions } from '../services/extraction/transaction-persistence.service';
 import mongoose from 'mongoose';
 
 export async function uploadStatements(request: Request, response: Response): Promise<void> {
@@ -48,16 +49,30 @@ export async function extractStatement(request: Request, response: Response): Pr
     response.status(400).json({ error: { code: 'INVALID_STATEMENT_ID', message: 'Statement ID is invalid.' } });
     return;
   }
-  const statement = await Statement.findById(id);
+  const lockExpiredBefore = new Date(Date.now() - 30 * 60 * 1000);
+  const statement = await Statement.findOneAndUpdate({
+    _id: id,
+    $or: [
+      { processingStatus: { $ne: 'PROCESSING' } },
+      { processingStatus: 'PROCESSING', $or: [
+        { processingStartedAt: null },
+        { processingStartedAt: { $lt: lockExpiredBefore } }
+      ] }
+    ]
+  }, { $set: { processingStatus: 'PROCESSING', processingStartedAt: new Date(), errorMessage: null } }, { new: true });
   if (!statement) {
-    response.status(404).json({ error: { code: 'STATEMENT_NOT_FOUND', message: 'Statement was not found.' } });
+    const exists = await Statement.exists({ _id: id });
+    response.status(exists ? 409 : 404).json({ error: {
+      code: exists ? 'STATEMENT_PROCESSING' : 'STATEMENT_NOT_FOUND',
+      message: exists ? 'This statement is already being processed.' : 'Statement was not found.'
+    } });
     return;
   }
 
-  await Statement.updateOne({ _id: statement._id }, { $set: { processingStatus: 'PROCESSING', errorMessage: null } });
   try {
     const pdf = await storageService.read(statement.filePath);
     const extraction = await extractStatementPdf(pdf);
+    const persistence = await persistExtractedTransactions(statement._id, extraction.transactions, extraction);
     const reviewRequired = extraction.transactions.length === 0 || extraction.transactions.some((transaction) => transaction.needsReview);
     await Statement.updateOne({ _id: statement._id }, { $set: {
       bankName: extraction.bankName,
@@ -66,20 +81,21 @@ export async function extractStatement(request: Request, response: Response): Pr
       statementStartDate: extraction.statementStartDate ? new Date(`${extraction.statementStartDate}T00:00:00.000Z`) : null,
       statementEndDate: extraction.statementEndDate ? new Date(`${extraction.statementEndDate}T00:00:00.000Z`) : null,
       statementMonth: extraction.statementEndDate?.slice(0, 7) ?? null,
-      totalTransactions: extraction.transactions.length,
-      totalDebit: extraction.transactions.reduce((sum, transaction) => sum + (transaction.debitAmount ?? 0), 0),
-      totalCredit: extraction.transactions.reduce((sum, transaction) => sum + (transaction.creditAmount ?? 0), 0),
+      totalTransactions: persistence.totalTransactions,
+      totalDebit: persistence.totalDebit,
+      totalCredit: persistence.totalCredit,
       processingStatus: reviewRequired ? 'REVIEW_REQUIRED' : 'PROCESSED',
+      processingStartedAt: null,
       processedAt: new Date(),
       errorMessage: null
     } });
-    response.json({ statementId: String(statement._id), extraction });
+    response.json({ statementId: String(statement._id), extraction, persistence });
   } catch (error) {
     const publicMessage = error instanceof Error && error.message.startsWith('OCR page limit exceeded')
       ? error.message
       : error instanceof Error ? error.message : 'Extraction failed.';
     await Statement.updateOne({ _id: statement._id }, { $set: {
-      processingStatus: 'FAILED', processedAt: new Date(), errorMessage: publicMessage
+      processingStatus: 'FAILED', processingStartedAt: null, processedAt: new Date(), errorMessage: publicMessage
     } });
     response.status(422).json({ error: { code: 'EXTRACTION_FAILED', message: publicMessage } });
   }

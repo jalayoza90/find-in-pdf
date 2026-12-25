@@ -22,6 +22,7 @@ const statementSchema = new Schema({
     default: 'UPLOADED',
     required: true
   },
+  processingStartedAt: { type: Date, default: null },
   uploadedAt: { type: Date, default: Date.now, required: true },
   processedAt: { type: Date, default: null },
   errorMessage: { type: String, default: null }

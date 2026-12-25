@@ -8,7 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "test": "tsx --test src/parsers/generic/generic-statement.parser.test.ts src/services/extraction/pdf-extraction.service.test.ts"
+    "test": "tsx --test src/parsers/generic/generic-statement.parser.test.ts src/services/extraction/pdf-extraction.service.test.ts src/services/extraction/transaction-persistence.service.test.ts src/models/transaction.model.test.ts"
   },
   "dependencies": {
     "dotenv": "^16.4.7",

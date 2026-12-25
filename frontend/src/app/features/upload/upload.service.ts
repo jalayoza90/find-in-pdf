@@ -39,6 +39,14 @@ export interface ExtractedTransaction {
 
 export interface ExtractionResponse {
   statementId: string;
+  persistence?: {
+    extractedCount: number;
+    insertedCount: number;
+    removedStaleCount: number;
+    totalTransactions: number;
+    totalDebit: number;
+    totalCredit: number;
+  };
   extraction: {
     bankName: string | null;
     accountType: string | null;

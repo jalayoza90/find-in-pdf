@@ -24,8 +24,8 @@ backend/src/
 
 1. **Foundation:** establish frontend/backend projects, MongoDB configuration, Angular Material, environment examples, and a health endpoint.
 2. **PDF upload (current phase):** multi-file UI, validation, private local storage abstraction, and statement records.
-3. **Extraction (current phase):** text extraction, OCR fallback, parser interface and generic/bank parsers, normalization and confidence.
-4. **Persistence:** transaction schema, indexes, safe idempotency and duplicate handling.
+3. **Extraction:** text extraction, OCR fallback, parser interface and generic/bank parsers, normalization and confidence.
+4. **Persistence (current phase):** transaction schema, indexes, safe idempotency and duplicate handling.
 5. **Search:** validated server-side query/filter/pagination, classification, and search UI.
 6. **Excel export:** selected/filtered server-side exports with transaction and summary worksheets.
 7. **Dashboard/reports:** date/bank scoped summaries and charts.
@@ -56,11 +56,15 @@ The UI sends files individually so one failed upload does not prevent other sele
 
 ## PDF extraction
 
-`POST /api/statements/:id/extract` extracts selectable text with `pdf-parse`, and uses Tesseract.js OCR for scanned or text-poor pages. It detects HDFC, ICICI, SBI, Axis, and Kotak format headers, otherwise selects the generic parser. The response contains statement metadata, normalized transaction candidates, extraction confidence, source page, parser/method, and review warnings. Statement status and detected metadata are updated; transaction records are not saved until Phase 4.
+`POST /api/statements/:id/extract` extracts selectable text with `pdf-parse`, and uses Tesseract.js OCR for scanned or text-poor pages. It detects HDFC, ICICI, SBI, Axis, and Kotak format headers, otherwise selects the generic parser. The response contains statement metadata, normalized transaction records, extraction confidence, source page, parser/method, review warnings, and persistence counts.
 
 OCR defaults to English (`OCR_LANGUAGE=eng`) and is limited to 40 pages per request (`MAX_OCR_PAGES`). Tesseract may need to fetch its English language data when it runs for the first time. The upload UI has an **Extract / retry** action and shows up to 20 preview rows.
 
 Run parser tests with `npm run test -w backend` after installing dependencies under Node 20.19+.
+
+## Transaction persistence
+
+The `Transaction` collection stores numeric INR amounts, debit/credit values, extraction confidence, and verification state. It has single-field search/filter indexes plus statement/date, bank/account/date, category/date, and text-search indexes. Reprocessing fingerprints normalized transaction content within each statement and numbers identical occurrences separately. This makes reruns idempotent while preserving two identical-looking transactions in one statement and repeated transactions across statements. Empty extraction results do not erase previously saved transactions; stale unverified records are reconciled after a non-empty successful extraction.
 
 ## API
 

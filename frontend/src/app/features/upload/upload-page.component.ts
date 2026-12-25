@@ -78,7 +78,7 @@ interface UploadItem {
       @if (preview; as result) {
         <section class="preview">
           <div class="section-title"><div><p class="eyebrow">EXTRACTION PREVIEW</p><h2>{{ result.extraction.bankName ?? 'Unknown bank' }} · {{ result.extraction.extractionMethod }}</h2></div>
-            <span>{{ result.extraction.transactions.length }} candidate(s)</span></div>
+            <span>{{ result.extraction.transactions.length }} extracted · {{ result.persistence?.insertedCount ?? 0 }} newly saved</span></div>
           @if (result.extraction.warnings.length) {
             <ul class="warnings">@for (warning of result.extraction.warnings; track warning) { <li>{{ warning }}</li> }</ul>
           }
