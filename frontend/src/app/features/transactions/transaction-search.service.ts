@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -36,6 +36,11 @@ export interface TransactionFilterOptions {
 }
 
 export type SearchParams = Record<string, string | number | undefined>;
+export interface TransactionExportRequest {
+  mode: 'filtered' | 'selected';
+  filters?: SearchParams;
+  selectedIds?: string[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class TransactionSearchService {
@@ -52,5 +57,9 @@ export class TransactionSearchService {
 
   getFilterOptions(): Observable<TransactionFilterOptions> {
     return this.http.get<TransactionFilterOptions>(`${this.baseUrl}/filters`);
+  }
+
+  export(request: TransactionExportRequest): Observable<HttpResponse<Blob>> {
+    return this.http.post(`${this.baseUrl}/export`, request, { observe: 'response', responseType: 'blob' });
   }
 }

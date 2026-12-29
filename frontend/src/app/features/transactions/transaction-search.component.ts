@@ -95,8 +95,18 @@ import { TransactionFilterOptions, TransactionRow, TransactionSearchService } fr
 
     <mat-card class="results-card">
       <div class="results-heading"><div><h2>Results</h2><p>{{ activeFilterSummary }}</p></div>
-        @if (selectedIds.size) { <span>{{ selectedIds.size }} selected</span> }
+        <div class="export-actions">
+          @if (selectedIds.size) {
+            <span>{{ selectedIds.size }} selected</span>
+            <button mat-stroked-button type="button" [disabled]="exporting" (click)="exportSelected()">Export selected</button>
+            <button mat-button type="button" [disabled]="exporting" (click)="clearSelection()">Clear selection</button>
+          }
+          <button mat-flat-button color="primary" type="button" [disabled]="!totalRecords || exporting" (click)="exportFiltered()">
+            {{ exporting === 'filtered' ? 'Preparing…' : 'Export filtered results' }}
+          </button>
+        </div>
       </div>
+      @if (exportError) { <p class="export-error" role="alert">{{ exportError }}</p> }
       <div class="table-wrap">
         <table mat-table [dataSource]="rows" matSort [matSortActive]="sortBy" [matSortDirection]="sortOrder" (matSortChange)="changeSort($event)">
           <ng-container matColumnDef="select">
@@ -141,6 +151,8 @@ export class TransactionSearchComponent {
   selectedIds = new Set<string>();
   loading = false;
   error = '';
+  exporting: 'filtered' | 'selected' | null = null;
+  exportError = '';
 
   constructor() {
     this.service.getFilterOptions().subscribe({ next: (options) => this.options = options });
@@ -211,6 +223,59 @@ export class TransactionSearchComponent {
   }
   togglePage(checked: boolean): void {
     for (const row of this.rows) checked ? this.selectedIds.add(row.id) : this.selectedIds.delete(row.id);
+  }
+
+  clearSelection(): void { this.selectedIds.clear(); }
+
+  exportFiltered(): void {
+    const value = this.filtersForm.getRawValue();
+    const filters: Record<string, string | number | undefined> = {
+      q: value.q?.trim() || undefined,
+      startDate: value.startDate ? this.isoDate(value.startDate) : undefined,
+      endDate: value.endDate ? this.isoDate(value.endDate) : undefined,
+      bankName: value.bankName || undefined,
+      accountLastFour: value.accountLastFour || undefined,
+      category: value.category || undefined,
+      transactionType: value.transactionType || undefined,
+      minAmount: value.minAmount ?? undefined,
+      maxAmount: value.maxAmount ?? undefined,
+      sortBy: this.sortBy,
+      sortOrder: this.sortOrder
+    };
+    this.downloadExport({ mode: 'filtered', filters });
+  }
+
+  exportSelected(): void {
+    this.downloadExport({ mode: 'selected', selectedIds: [...this.selectedIds] });
+  }
+
+  private downloadExport(request: { mode: 'filtered' | 'selected'; filters?: Record<string, string | number | undefined>; selectedIds?: string[] }): void {
+    this.exporting = request.mode;
+    this.exportError = '';
+    this.service.export(request).subscribe({
+      next: (response) => {
+        if (!response.body) {
+          this.exportError = 'The export file was empty.';
+          this.exporting = null;
+          return;
+        }
+        const disposition = response.headers.get('Content-Disposition') ?? '';
+        const filename = disposition.match(/filename="?([^";]+)"?/i)?.[1] ?? 'Transactions.xlsx';
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(response.body);
+        link.href = url;
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(url);
+        this.exporting = null;
+      },
+      error: (error) => {
+        this.exportError = error.error instanceof Blob
+          ? 'The export could not be created. Narrow the filters and try again.'
+          : error.error?.error?.message ?? 'The export could not be created.';
+        this.exporting = null;
+      }
+    });
   }
 
   private isoDate(date: Date): string {

@@ -11,13 +11,14 @@
     "test": "tsx --test src/parsers/generic/generic-statement.parser.test.ts src/services/extraction/pdf-extraction.service.test.ts src/services/extraction/transaction-persistence.service.test.ts src/models/transaction.model.test.ts src/services/classification/merchant-classification.service.test.ts src/services/transactions/transaction-search.service.test.ts"
   },
   "dependencies": {
-    "dotenv": "^16.4.7",
     "cors": "^2.8.6",
+    "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "multer": "^2.5.0",
     "mongoose": "^8.9.5",
+    "multer": "^2.5.0",
     "pdf-parse": "^2.4.5",
     "tesseract.js": "^7.0.0",
+    "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -27,5 +28,7 @@
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   },
-  "engines": { "node": ">=20.19.0" }
+  "engines": {
+    "node": ">=20.19.0"
+  }
 }
